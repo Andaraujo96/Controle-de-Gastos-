@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Gastos</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #121214; color: #e1e1e6; padding: 16px; padding-bottom: 60px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 24px; padding: 15px 0; border-bottom: 1px solid #29292e; }
+        header h1 { font-size: 1.5rem; color: #00b37e; margin-bottom: 6px; }
+        .card-mes { background-color: #202024; border-radius: 8px; padding: 16px; margin-bottom: 20px; border: 1px solid #29292e; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #323238; }
+        .card-header input.title-edit { background: transparent; border: none; color: #ffffff; font-size: 1.35rem; font-weight: 700; max-width: 200px; }
+        .btn-remover { background-color: #f75a68; color: #ffffff; border: none; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+        .section-header-edit { background: transparent; border: none; font-size: 0.85rem; color: #00b37e; text-transform: uppercase; margin: 12px 0 6px 0; font-weight: bold; width: 100%; cursor: text; }
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group .label-edit { background: transparent; border: none; color: #a8a8b3; font-size: 0.8rem; margin-bottom: 4px; cursor: text; }
+        .input-group input[type="number"] { background-color: #121214; border: 1px solid #323238; color: #ffffff; padding: 8px 10px; border-radius: 4px; font-size: 0.95rem; width: 100%; }
+        .resumo-mes { display: flex; justify-content: space-between; background-color: #121214; padding: 10px; border-radius: 4px; font-size: 0.9rem; margin-top: 14px; border: 1px solid #29292e; }
+        .sobra-positiva { color: #04d361; font-weight: bold; }
+        .sobra-negativa { color: #f75a68; font-weight: bold; }
+        .acumulado-box { background-color: #29292e; display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 6px; margin-top: 10px; border-left: 4px solid #00b37e; }
+        .acumulado-box span { font-size: 0.9rem; color: #ffffff; }
+        .acumulado-box .valor { font-size: 1.1rem; font-weight: bold; color: #04d361; }
+        .add-box { background-color: #202024; border: 1px dashed #00b37e; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center; }
+        .add-box select { background-color: #121214; border: 1px solid #323238; color: #ffffff; padding: 8px; border-radius: 4px; margin-right: 8px; cursor: pointer; }
+        .btn-add { background-color: #29292e; color: #00b37e; border: 1px solid #00b37e; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .btn-update { width: 100%; background-color: #00b37e; color: #ffffff; border: none; padding: 14px; border-radius: 6px; font-size: 1rem; font-weight: bold; margin-top: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header><h1>Controle de Gastos</h1></header>
+    <div class="add-box">
+        <select id="novo-nome-mes">
+            <option value="Janeiro">Janeiro</option><option value="Fevereiro">Fevereiro</option><option value="Março">Março</option><option value="Abril">Abril</option><option value="Maio">Maio</option><option value="Junho">Junho</option><option value="Julho">Julho</option><option value="Agosto">Agosto</option><option value="Setembro">Setembro</option><option value="Outubro">Outubro</option><option value="Novembro">Novembro</option><option value="Dezembro">Dezembro</option><option value="Janeiro / 2027">Janeiro / 2027</option><option value="Fevereiro / 2027">Fevereiro / 2027</option>
+        </select>
+        <button class="btn-add" onclick="adicionarMes()">+ Adicionar Mês</button>
+    </div>
+    <div id="app"></div>
+    <button class="btn-update" onclick="calcularFinancas()">Recalcular Tudo</button>
+</div>
+<script>
+    let proximoId = 6;
+    const ordemMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro", "Janeiro / 2027", "Fevereiro / 2027"];
+    let rotulosGlobais = { secao1: "Entradas e Cartão", secao2: "Despesas Fixas Especificadas", secao3: "Compromissos Extras", salario: "Salário (R$)", nubank: "Fatura Nubank (R$)", feira: "Feira (R$)", internet: "Internet Brisa Net (R$)", celular: "Claro Flex (R$)", parc254: "Parc. Nu até Outubro (R$)", irma: "Empréstimo Irmã (R$)", emp: "Novo Empréstimo (R$)" };
+    let mesesAtivos = [
+        { id: 0, nome: 'Julho', salario: 1550.00, internet: 87.00, irma: 80.00, feira: 200.00, parcelamento254: 254.00, celular: 35.00, nubank: 675.43, emprestimo: 0.00 },
+        { id: 1, nome: 'Agosto', salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 254.00, celular: 35.00, nubank: 425.59, emprestimo: 0.00 },
+        { id: 2, nome: 'Setembro', salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 254.00, celular: 35.00, nubank: 419.35, emprestimo: 500.00 },
+        { id: 3, nome: 'Outubro', salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 254.00, celular: 35.00, nubank: 0.00, emprestimo: 500.00 },
+        { id: 4, nome: 'Novembro', salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 0.00, celular: 35.00, nubank: 0.00, emprestimo: 1000.00 },
+        { id: 5, nome: 'Dezembro', salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 0.00, celular: 35.00, nubank: 0.00, emprestimo: 0.00 }
+    ];
+    function formatarDinheiro(valor) { return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function salvarDadosERotulos() {
+        if (mesesAtivos.length === 0) return;
+        const tMesId = mesesAtivos[0].id; const lblCheck = document.getElementById(`lbl-internet-${tMesId}`);
+        if (lblCheck) {
+            rotulosGlobais.secao1 = document.getElementById(`sec-1-${tMesId}`).value; rotulosGlobais.secao2 = document.getElementById(`sec-2-${tMesId}`).value; rotulosGlobais.secao3 = document.getElementById(`sec-3-${tMesId}`).value;
+            rotulosGlobais.salario = document.getElementById(`lbl-salario-${tMesId}`).value; rotulosGlobais.nubank = document.getElementById(`lbl-nubank-${tMesId}`).value; rotulosGlobais.feira = document.getElementById(`lbl-feira-${tMesId}`).value; rotulosGlobais.internet = document.getElementById(`lbl-internet-${tMesId}`).value; rotulosGlobais.celular = document.getElementById(`lbl-celular-${tMesId}`).value; rotulosGlobais.parc254 = document.getElementById(`lbl-parc254-${tMesId}`).value; rotulosGlobais.irma = document.getElementById(`lbl-irma-${tMesId}`).value; rotulosGlobais.emp = document.getElementById(`lbl-emp-${tMesId}`).value;
+        }
+        mesesAtivos.forEach(mes => {
+            const elSalario = document.getElementById(`salario-${mes.id}`);
+            if (elSalario) {
+                mes.nome = document.getElementById(`title-mes-${mes.id}`).value;
+                mes.salario = parseFloat(elSalario.value) || 0; mes.nubank = parseFloat(document.getElementById(`nubank-${mes.id}`).value) || 0; mes.feira = parseFloat(document.getElementById(`feira-${mes.id}`).value) || 0; mes.internet = parseFloat(document.getElementById(`internet-${mes.id}`).value) || 0; mes.celular = parseFloat(document.getElementById(`celular-${mes.id}`).value) || 0; mes.parcelamento254 = parseFloat(document.getElementById(`parc254-${mes.id}`).value) || 0; mes.irma = parseFloat(document.getElementById(`irma-${mes.id}`).value) || 0; mes.emprestimo = parseFloat(document.getElementById(`emp-${mes.id}`).value) || 0;
+            }
+        });
+    }
+    function sincronizarLabelsNaInterface(inputEditado, prefixo) {
+        const campoId = inputEditado.id.substring(prefixo.length); const novoTexto = inputEditado.value; rotulosGlobais[campoId] = novoTexto;
+        mesesAtivos.forEach(mes => { const el = document.getElementById(`${prefixo}${mes.id}`); if (el && el !== inputEditado) { el.value = novoTexto; } });
+    }
+    function renderizarCards() {
+        const appContainer = document.getElementById('app'); appContainer.innerHTML = '';
+        mesesAtivos.forEach(mes => {
+            const card = document.createElement('div'); card.className = 'card-mes';
+            card.innerHTML = `
+                <div class="card-header"><input type="text" class="title-edit" id="title-mes-${mes.id}" value="${mes.nome}"><button class="btn-remover" onclick="removerMes(${mes.id})">Remover</button></div>
+                <input type="text" class="section-header-edit" id="sec-1-${mes.id}" value="${rotulosGlobais.secao1}" oninput="sincronizarLabelsNaInterface(this, 'sec-1-')">
+                <div class="grid-inputs">
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-salario-${mes.id}" value="${rotulosGlobais.salario}" oninput="sincronizarLabelsNaInterface(this, 'lbl-salario-')"><input type="number" step="0.01" id="salario-${mes.id}" value="${mes.salario.toFixed(2)}"></div>
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-nubank-${mes.id}" value="${rotulosGlobais.nubank}" oninput="sincronizarLabelsNaInterface(this, 'lbl-nubank-')"><input type="number" step="0.01" id="nubank-${mes.id}" value="${mes.nubank.toFixed(2)}"></div>
+                </div>
+                <input type="text" class="section-header-edit" id="sec-2-${mes.id}" value="${rotulosGlobais.secao2}" oninput="sincronizarLabelsNaInterface(this, 'sec-2-')">
+                <div class="grid-inputs">
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-feira-${mes.id}" value="${rotulosGlobais.feira}" oninput="sincronizarLabelsNaInterface(this, 'lbl-feira-')"><input type="number" step="0.01" id="feira-${mes.id}" value="${mes.feira.toFixed(2)}"></div>
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-internet-${mes.id}" value="${rotulosGlobais.internet}" oninput="sincronizarLabelsNaInterface(this, 'lbl-internet-')"><input type="number" step="0.01" id="internet-${mes.id}" value="${mes.internet.toFixed(2)}"></div>
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-celular-${mes.id}" value="${rotulosGlobais.celular}" oninput="sincronizarLabelsNaInterface(this, 'lbl-celular-')"><input type="number" step="0.01" id="celular-${mes.id}" value="${mes.celular.toFixed(2)}"></div>
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-parc254-${mes.id}" value="${rotulosGlobais.parc254}" oninput="sincronizarLabelsNaInterface(this, 'lbl-parc254-')"><input type="number" step="0.01" id="parc254-${mes.id}" value="${mes.parcelamento254.toFixed(2)}"></div>
+                </div>
+                <input type="text" class="section-header-edit" id="sec-3-${mes.id}" value="${rotulosGlobais.secao3}" oninput="sincronizarLabelsNaInterface(this, 'sec-3-')">
+                <div class="grid-inputs">
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-irma-${mes.id}" value="${rotulosGlobais.irma}" oninput="sincronizarLabelsNaInterface(this, 'lbl-irma-')"><input type="number" step="0.01" id="irma-${mes.id}" value="${mes.irma.toFixed(2)}"></div>
+                    <div class="input-group"><input type="text" class="label-edit" id="lbl-emp-${mes.id}" value="${rotulosGlobais.emp}" oninput="sincronizarLabelsNaInterface(this, 'lbl-emp-')"><input type="number" step="0.01" id="emp-${mes.id}" value="${mes.emprestimo.toFixed(2)}"></div>
+                </div>
+                <div class="resumo-mes"><span>Sobra isolada do mês:</span><span id="sobra-${mes.id}" class="sobra-positiva">R$ 0,00</span></div>
+                <div class="acumulado-box"><span>Dinheiro em Caixa (Acumulado):</span><span id="acumulado-${mes.id}" class="valor">R$ 0,00</span></div>
+            `;
+            appContainer.appendChild(card);
+        });
+    }
+    function adicionarMes() {
+        salvarDadosERotulos();
+        const nomeMes = document.getElementById('novo-nome-mes').value;
+        mesesAtivos.push({ id: proximoId++, nome: nomeMes, salario: 1550.00, internet: 87.00, irma: 0.00, feira: 200.00, parcelamento254: 0.00, celular: 35.00, nubank: 0.00, emprestimo: 0.00 });
+        mesesAtivos.sort((a, b) => ordemMeses.indexOf(a.nome) - ordemMeses.indexOf(b.nome));
+        renderizarCards();
+        calcularFinancas();
+    }
+    function removerMes(id) { salvarDadosERotulos(); mesesAtivos = mesesAtivos.filter(mes => mes.id !== id); renderizarCards(); calcularFinancas(); }
+    function calcularFinancas() {
+        let caixaAcumulado = 0;
+        mesesAtivos.forEach(mes => {
+            const elSalario = document.getElementById(`salario-${mes.id}`); if (!elSalario) return;
+            const salario = parseFloat(elSalario.value) || 0; const nubank = parseFloat(document.getElementById(`nubank-${mes.id}`).value) || 0; const feira = parseFloat(document.getElementById(`feira-${mes.id}`).value) || 0; const internet = parseFloat(document.getElementById(`internet-${mes.id}`).value) || 0; const celular = parseFloat(document.getElementById(`celular-${mes.id}`).value) || 0; const parc254 = parseFloat(document.getElementById(`parc254-${mes.id}`).value) || 0; const irma = parseFloat(document.getElementById(`irma-${mes.id}`).value) || 0; const emprestimo = parseFloat(document.getElementById(`emp-${mes.id}`).value) || 0;
+            const totalSaidas = nubank + feira + internet + celular + parc254 + irma + emprestimo; const sobraMes = salario - totalSaidas; caixaAcumulado += sobraMes;
+            const sobraElement = document.getElementById(`sobra-${mes.id}`); sobraElement.textContent = formatarDinheiro(sobraMes); sobraElement.className = sobraMes >= 0 ? 'sobra-positiva' : 'sobra-negativa';
+            document.getElementById(`acumulado-${mes.id}`).textContent = formatarDinheiro(caixaAcumulado);
+        });
+    }
+    renderizarCards(); calcularFinancas();
+</script>
+</body>
+</html>
